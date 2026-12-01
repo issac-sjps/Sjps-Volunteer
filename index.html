@@ -846,7 +846,7 @@
           multiBanner.textContent = "";
         } else {
           multiBanner.style.display = "block";
-          multiBanner.textContent = `ℹ️ 發現 ${multiRoleNames.length} 位同名但分在不同組別(已用藍色標示「兼任」,可能是身兼多職,也可能是誤植,請自行確認):${multiRoleNames.join("、")}`;
+          multiBanner.textContent = `ℹ️ 發現 ${multiRoleNames.length} 位同名但分在不同組別(已用藍色標示「兼任」,可能是身兼多職,也可能是誤植,請自行確認):${multiRoleNames.join("、")}。列印時同名多組會自動合併成一張志工證,背景依組別數平均切分(例如 2 組 = 左右各一組背景),組別文字會寫成「導護・圖書志工」。`;
         }
       }
     }

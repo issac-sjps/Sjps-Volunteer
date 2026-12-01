@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>兼任多背景 預覽(不用 Firebase)</title>
+<style>
+  body { font-family: "Microsoft JhengHei", sans-serif; background: #f2f5f7; margin: 0; padding: 20px; }
+  h2 { text-align:center; color:#234; font-size:18px; }
+  .note { text-align:center; color:#666; font-size:13px; margin-bottom:18px; line-height:1.7; }
+  .wrap { display:flex; flex-wrap:wrap; gap:14px; justify-content:center; }
+  .sticker {
+    position: relative; width: 85.6mm; height: 54mm; border: 1px solid #999;
+    background-size: cover; background-position: center; text-align: center; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; background:#fff;
+  }
+  .sticker .bg-layer { position:absolute; inset:0; background-size:cover; background-position:center; }
+  .sticker-content { position:relative; z-index:1; }
+  .school { color:#333; letter-spacing:.5px; font-weight:bold; }
+  .icon { margin:4px 0 8px; line-height:1; }
+  .group { color:#444; }
+  .name { font-weight:bold; margin:4px 0; color:#222; }
+  .caption { width:85.6mm; text-align:center; font-size:12px; color:#666; margin-top:4px; }
+</style>
+</head>
+<body>
+<h2>兼任多背景 預覽</h2>
+<div class="note">這頁只是預覽,不用連 Firebase、不會動到資料。<br>正式列印在 print.html:同姓名多組別會自動合併成一張,背景依組別數平均切分。</div>
+<div class="wrap" id="wrap"></div>
+<script>
+  const SCHOOL_NAME = "高雄市左營區新莊國民小學";
+  const settings = { schoolYear:"115學年度", fontSchool:18, fontYear:18, fontGroup:13, fontIcon:30, fontName:24 };
+  const groupIcons = { "行政":"🗂️", "課輔":"📖", "導護":"🚦", "醫護":"🩺", "故事":"🦉", "圖書":"📚" };
+  const groupBgFiles = {
+    "行政":"images/bg-admin.jpg", "課輔":"images/bg-tutor.jpg", "導護":"images/bg-guard.jpg",
+    "醫護":"images/bg-medical.jpg", "故事":"images/bg-story.jpg", "圖書":"images/bg-library.jpg",
+  };
+  const samples = [
+    { name:"蘇莉娜", groups:["導護"], caption:"1 組:原本的單一背景(不變)" },
+    { name:"蘇莉娜", groups:["導護","圖書"], caption:"2 組:左半導護、右半圖書" },
+    { name:"王大明", groups:["行政","導護","圖書"], caption:"3 組:切三等分" },
+    { name:"李小華", groups:["醫護","故事"], caption:"2 組:左半醫護、右半故事" },
+  ];
+  const wrap = document.getElementById("wrap");
+  samples.forEach((data) => {
+    const box = document.createElement("div");
+    const div = document.createElement("div");
+    div.className = "sticker";
+    const n = data.groups.length;
+    data.groups.forEach((g,i)=>{
+      const layer=document.createElement("div");
+      layer.className="bg-layer";
+      layer.style.backgroundImage=`url("${groupBgFiles[g]}")`;
+      layer.style.clipPath=`inset(0 ${((n-i-1)*100)/n}% 0 ${(i*100)/n}%)`;
+      div.appendChild(layer);
+    });
+    const icons=data.groups.map(g=>groupIcons[g]).join(" ");
+    const groupText=data.groups.join("・")+"志工";
+    const c=document.createElement("div");
+    c.className="sticker-content";
+    c.innerHTML=`
+      <div style="font-size:${settings.fontYear}px;color:#666;">${settings.schoolYear}</div>
+      <div class="school" style="font-size:${settings.fontSchool}px;">${SCHOOL_NAME}</div>
+      <div class="icon" style="font-size:${settings.fontIcon}px;">${icons}</div>
+      <div class="group" style="font-size:${settings.fontGroup}px;">${groupText}</div>
+      <div class="name" style="font-size:${settings.fontName}px;">${data.name}</div>`;
+    div.appendChild(c);
+    box.appendChild(div);
+    const cap=document.createElement("div");
+    cap.className="caption"; cap.textContent=data.caption;
+    box.appendChild(cap);
+    wrap.appendChild(box);
+  });
+</script>
+</body>
+</html>

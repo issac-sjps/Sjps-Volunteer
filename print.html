@@ -77,6 +77,17 @@
   .sticker.bg-library  { background-image: url("images/bg-library.jpg"); }
   .sticker.bg-default  { background-color: #f7f7f7; border-color: #ccc; }
 
+  /* 兼任多組:背景依組別數平均切分,每一片是一張完整背景圖被 clip-path 裁出來的那一段
+     (例如 2 組 = 左半用 A 組背景、右半用 B 組背景;3 組 = 切三等分,以此類推) */
+  .sticker .bg-layer {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
   /* 背面(持證須知)卡片 */
   .sticker.back-card {
     background: #fbfbfb;
@@ -146,6 +157,13 @@
         加印背面(持證須知)
       </label>
     </span>
+    <span class="print-options" style="background:#e3f2fd; border-color:#90c2ec;">
+      <label style="display:flex; align-items:center; gap:4px; cursor:pointer;">
+        <input type="checkbox" id="mergeMultiInput" checked />
+        兼任合併一張(背景平均切分)
+      </label>
+    </span>
+    <span class="print-options" id="mergeInfo" style="background:#e3f2fd; border-color:#90c2ec; display:none;"></span>
     <span class="print-options" id="backOffsetGroup" style="background:#eef2ff; border-color:#c3cdf0; display:none;">
       背面微調(mm):
       左右(+右 / -左)
@@ -208,6 +226,31 @@
       "醫護": "bg-medical", "故事": "bg-story", "圖書": "bg-library",
     };
 
+    // 兼任合併時,每一片背景要用的圖檔(跟上面的 CSS class 對應同一批圖)
+    const groupBgFiles = {
+      "行政": "images/bg-admin.jpg", "課輔": "images/bg-tutor.jpg", "導護": "images/bg-guard.jpg",
+      "醫護": "images/bg-medical.jpg", "故事": "images/bg-story.jpg", "圖書": "images/bg-library.jpg",
+    };
+
+    // 把「同姓名、不同組別」的多筆資料合併成一張卡片的資料:{ name, groups: [...] }
+    // 姓名比對方式跟 index.html 一致:清掉所有空白(含全形空白)後比對。
+    // 同一組別重複出現只算一次(那是資料重複,不是兼任,不該多切一片)。
+    // 順序:依資料第一次出現的順序,組別也依第一次出現的順序。
+    function mergeMultiRole(list) {
+      const normalizeName = (n) => (n || "").replace(/\s+/g, "").replace(/\u3000/g, "");
+      const map = new Map();
+      list.forEach((v) => {
+        const key = normalizeName(v.name);
+        if (!key) return;
+        if (!map.has(key)) {
+          map.set(key, { name: (v.name || "").trim(), groups: [] });
+        }
+        const entry = map.get(key);
+        if (v.group && !entry.groups.includes(v.group)) entry.groups.push(v.group);
+      });
+      return Array.from(map.values());
+    }
+
     const params = new URLSearchParams(window.location.search);
     const idsParam = params.get("ids");
     const content = document.getElementById("content");
@@ -259,6 +302,7 @@
       renderPages();
 
       document.getElementById("marginInput").addEventListener("change", renderPages);
+      document.getElementById("mergeMultiInput").addEventListener("change", renderPages);
       document.getElementById("backEnableInput").addEventListener("change", () => {
         const on = document.getElementById("backEnableInput").checked;
         document.getElementById("backOffsetGroup").style.display = on ? "inline-flex" : "none";
@@ -286,19 +330,56 @@
 
       content.innerHTML = "";
 
-      // 建立一張正面卡片
+      // 兼任合併:同姓名多組別 → 一張卡片,背景依組別數平均切分
+      const mergeEnabled = document.getElementById("mergeMultiInput").checked;
+      const cardList = mergeEnabled
+        ? mergeMultiRole(cachedVolunteers)
+        : cachedVolunteers.map((v) => ({ name: v.name, groups: [v.group] }));
+
+      const mergeInfo = document.getElementById("mergeInfo");
+      if (mergeEnabled && cardList.length < cachedVolunteers.length) {
+        mergeInfo.style.display = "inline-flex";
+        mergeInfo.textContent = `合併後 ${cardList.length} 張(原 ${cachedVolunteers.length} 筆)`;
+      } else {
+        mergeInfo.style.display = "none";
+        mergeInfo.textContent = "";
+      }
+
+      // 建立一張正面卡片(data.groups 只有一組 = 原本的單一背景;多組 = 平均切分)
       function buildFrontCard(data) {
+        const groups = data.groups && data.groups.length ? data.groups : [data.group];
         const div = document.createElement("div");
-        div.className = `sticker ${groupColorClass[data.group] || "bg-default"}`;
-        div.innerHTML = `
-          <div class="sticker-content">
+
+        if (groups.length === 1) {
+          div.className = `sticker ${groupColorClass[groups[0]] || "bg-default"}`;
+        } else {
+          div.className = "sticker";
+          const n = groups.length;
+          groups.forEach((g, i) => {
+            const layer = document.createElement("div");
+            layer.className = "bg-layer";
+            const file = groupBgFiles[g];
+            if (file) layer.style.backgroundImage = `url("${file}")`;
+            // 第 i 片只露出自己那一段:左邊切掉 i/n,右邊切掉 (n-i-1)/n
+            const leftCut = (i * 100) / n;
+            const rightCut = ((n - i - 1) * 100) / n;
+            layer.style.clipPath = `inset(0 ${rightCut}% 0 ${leftCut}%)`;
+            div.appendChild(layer);
+          });
+        }
+
+        const icons = groups.map((g) => groupIcons[g] || "🙂").join(" ");
+        const groupText = groups.join("・") + "志工";
+        const contentDiv = document.createElement("div");
+        contentDiv.className = "sticker-content";
+        contentDiv.innerHTML = `
             <div class="year" style="font-size:${settings.fontYear}px; color:#666;">${settings.schoolYear}</div>
             <div class="school" style="font-size:${settings.fontSchool}px;">${SCHOOL_NAME}</div>
-            <div class="icon" style="font-size:${settings.fontIcon}px;">${groupIcons[data.group] || "🙂"}</div>
-            <div class="group" style="font-size:${settings.fontGroup}px;">${data.group}志工</div>
+            <div class="icon" style="font-size:${settings.fontIcon}px;">${icons}</div>
+            <div class="group" style="font-size:${settings.fontGroup}px;">${groupText}</div>
             <div class="name" style="font-size:${settings.fontName}px;">${data.name}</div>
-          </div>
         `;
+        div.appendChild(contentDiv);
         return div;
       }
 
@@ -310,8 +391,8 @@
         return div;
       }
 
-      for (let i = 0; i < cachedVolunteers.length; i += perPage) {
-        const chunk = cachedVolunteers.slice(i, i + perPage);
+      for (let i = 0; i < cardList.length; i += perPage) {
+        const chunk = cardList.slice(i, i + perPage);
 
         const page = document.createElement("div");
         page.className = "print-page";
