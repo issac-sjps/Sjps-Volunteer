@@ -93,13 +93,7 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  /* 3 組以上時,中間片的插畫會落在文字後面,給文字一層半透明白底確保看得清
-     (2 組時中央本來就是留白,不加,維持原樣) */
-  .sticker.multi-3plus .sticker-content {
-    background: rgba(255,255,255,0.72);
-    border-radius: 8px;
-    padding: 6px 10px;
-  }
+  /* 文字不加白底(2026-12-01 使用者看過實測後決定:無白底比較好看) */
 
   /* 背面(持證須知)卡片 */
   .sticker.back-card {
@@ -374,7 +368,7 @@
         if (groups.length === 1) {
           div.className = `sticker ${groupColorClass[groups[0]] || "bg-default"}`;
         } else {
-          div.className = groups.length >= 3 ? "sticker multi-3plus" : "sticker";
+          div.className = "sticker";
           const n = groups.length;
           const slices = document.createElement("div");
           slices.className = "bg-slices";
