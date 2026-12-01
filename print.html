@@ -79,8 +79,8 @@
 
   /* 兼任多組:背景依組別數平均切分,每一片等寬,各自用該組背景圖填滿那一片
      (例如 2 組 = 左半用 A 組背景、右半用 B 組背景;3 組 = 切三等分,以此類推)
-     第一片取背景圖左側、最後一片取右側;中間的片取該組最有代表性的那一側插畫,
-     避免中間片只剩中央留白(見 groupArtSide)。 */
+     第一片取背景圖左側、最後一片取右側、中間片保留中間(中央留白給文字用,
+     2026-12-01 試過中間片顯示側邊插畫後改回來:插畫壓字不好讀)。 */
   .sticker .bg-slices {
     position: absolute;
     inset: 0;
@@ -239,13 +239,6 @@
       "醫護": "images/bg-medical.jpg", "故事": "images/bg-story.jpg", "圖書": "images/bg-library.jpg",
     };
 
-    // 每一組最有代表性的插畫在哪一側(3 組以上時,中間片用這一側,才不會只剩留白)
-    // 行政:左邊辦公桌 / 課輔:右邊小黑板 / 導護:左邊紅綠燈
-    // 醫護:右邊醫藥箱 / 故事:左邊貓頭鷹與故事書 / 圖書:右邊書櫃
-    const groupArtSide = {
-      "行政": "left", "課輔": "right", "導護": "left",
-      "醫護": "right", "故事": "left", "圖書": "right",
-    };
 
     // 把「同姓名、不同組別」的多筆資料合併成一張卡片的資料:{ name, groups: [...] }
     // 姓名比對方式跟 index.html 一致:清掉所有空白(含全形空白)後比對。
@@ -378,11 +371,11 @@
             const file = groupBgFiles[g];
             if (file) slice.style.backgroundImage = `url("${file}")`;
             // 第一片取左側、最後一片取右側(2 組時跟原本左右各半完全一樣);
-            // 中間片取該組最有代表性的那一側插畫,避免只剩中央留白
+            // 中間片保留中間:中央留白正好給文字用,不用白底也看得清
             let side;
             if (i === 0) side = "left";
             else if (i === n - 1) side = "right";
-            else side = groupArtSide[g] || "left";
+            else side = "center";
             slice.style.backgroundPosition = `${side} center`;
             slices.appendChild(slice);
           });

@@ -37,14 +37,10 @@
     "行政":"images/bg-admin.jpg", "課輔":"images/bg-tutor.jpg", "導護":"images/bg-guard.jpg",
     "醫護":"images/bg-medical.jpg", "故事":"images/bg-story.jpg", "圖書":"images/bg-library.jpg",
   };
-  const groupArtSide = {
-    "行政":"left", "課輔":"right", "導護":"left",
-    "醫護":"right", "故事":"left", "圖書":"right",
-  };
   const samples = [
     { name:"蘇莉娜", groups:["導護"], caption:"1 組:原本的單一背景(不變)" },
     { name:"蘇莉娜", groups:["導護","圖書"], caption:"2 組:左半導護、右半圖書" },
-    { name:"王大明", groups:["行政","導護","圖書"], caption:"3 組:切三等分,中間片顯示導護的紅綠燈" },
+    { name:"王大明", groups:["行政","導護","圖書"], caption:"3 組:切三等分,中間片保留中間留白" },
     { name:"李小華", groups:["醫護","故事"], caption:"2 組:左半醫護、右半故事" },
   ];
   const wrap = document.getElementById("wrap");
@@ -62,7 +58,7 @@
       let side;
       if (i===0) side="left";
       else if (i===n-1) side="right";
-      else side=groupArtSide[g]||"left";
+      else side="center";
       slice.style.backgroundPosition=`${side} center`;
       slices.appendChild(slice);
     });
